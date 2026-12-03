@@ -271,24 +271,55 @@ if ( ! class_exists( 'Themeist_WooCommerce_Branding' ) ) {
 			$options  = is_array( $options ) ? $options : array();
 			$icon_url = esc_url( $options['woocommerce_branding_icon'] ?? '' );
 
-			if ( '' !== $icon_url ) {
+			if ( '' === $icon_url ) {
+				return;
+			}
+
+			$path   = (string) wp_parse_url( $icon_url, PHP_URL_PATH );
+			$is_svg = str_ends_with( strtolower( $path ), '.svg' );
+
+			if ( $is_svg ) {
+				// Draw the SVG in the menu's own icon colour, so it follows the admin colour scheme and hover states.
 				?>
 				<style type="text/css">
-					#adminmenu #toplevel_page_woocommerce .wp-menu-image svg,
-					#adminmenu #toplevel_page_woocommerce .wp-menu-image:before {
+					#adminmenu #toplevel_page_woocommerce .wp-menu-image {
+						background-image: none !important;
+					}
+					#adminmenu #toplevel_page_woocommerce .wp-menu-image svg {
 						display: none !important;
 					}
-					#adminmenu #toplevel_page_woocommerce .wp-menu-image {
-						background-image: url('<?php echo esc_url( $icon_url ); ?>') !important;
-						background-size: 20px 20px !important;
-						background-repeat: no-repeat !important;
-						background-position: center center !important;
-						width: 36px !important;
-						height: 34px !important;
+					#adminmenu #toplevel_page_woocommerce .wp-menu-image:before {
+						content: '' !important;
+						display: block !important;
+						box-sizing: content-box;
+						width: 20px;
+						height: 20px;
+						padding: 0;
+						margin: 7px auto 0;
+						background-color: currentColor;
+						-webkit-mask: url('<?php echo esc_url( $icon_url ); ?>') center / contain no-repeat;
+						mask: url('<?php echo esc_url( $icon_url ); ?>') center / contain no-repeat;
 					}
 				</style>
 				<?php
+				return;
 			}
+			?>
+			<style type="text/css">
+				#adminmenu #toplevel_page_woocommerce .wp-menu-image svg,
+				#adminmenu #toplevel_page_woocommerce .wp-menu-image:before {
+					display: none !important;
+				}
+				#adminmenu #toplevel_page_woocommerce .wp-menu-image {
+					background-image: url('<?php echo esc_url( $icon_url ); ?>') !important;
+					background-size: 20px 20px !important;
+					background-repeat: no-repeat !important;
+					background-position: center center !important;
+					width: 36px !important;
+					height: 34px !important;
+				}
+			</style>
+			<?php
 		}
 	}
 

@@ -49,6 +49,7 @@ You can use the [support forum on WordPress.org](https://wordpress.org/support/p
 * Fixed: The new name now only replaces "WooCommerce" in WooCommerce's own admin text, not in other plugins or on the storefront
 * Fixed: Settings are cleaned before saving
 * Improved: Tidier settings page with a small icon preview and help text
+* Improved: SVG icons now use the admin menu's icon colour, so they match every admin colour scheme and hover state
 * Tested up to WordPress 7.2
 
 = 1.1.1 - (17 November 2026) =
