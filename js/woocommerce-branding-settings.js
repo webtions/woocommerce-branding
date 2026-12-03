@@ -17,7 +17,7 @@ jQuery(document).ready(function ($) {
 		frame.on('select', function () {
 			const attachment = frame.state().get('selection').first().toJSON();
 			inputField.val(attachment.url);
-			imagePreview.attr('src', attachment.url);
+			imagePreview.attr('src', attachment.url).css('display', 'block');
 		});
 
 		frame.open();

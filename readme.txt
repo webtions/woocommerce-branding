@@ -46,6 +46,9 @@ You can use the [support forum on WordPress.org](https://wordpress.org/support/p
 == Changelog ==
 
 = 1.1.2 - (3 December 2026) =
+* Fixed: The new name now only replaces "WooCommerce" in WooCommerce's own admin text, not in other plugins or on the storefront
+* Fixed: Settings are cleaned before saving
+* Improved: Tidier settings page with a small icon preview and help text
 * Tested up to WordPress 7.2
 
 = 1.1.1 - (17 November 2026) =

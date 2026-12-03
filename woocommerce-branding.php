@@ -36,8 +36,8 @@ if ( ! class_exists( 'Themeist_WooCommerce_Branding' ) ) {
 			add_action( 'admin_init', array( $this, 'dot_wcb_settings' ) );
 
 			if ( in_array( 'woocommerce/woocommerce.php', apply_filters( 'active_plugins', get_option( 'active_plugins' ) ), true ) ) {
-				add_filter( 'gettext', array( $this, 'dot_wcb_woocommerce_menu_title' ) );
-				add_filter( 'ngettext', array( $this, 'dot_wcb_woocommerce_menu_title' ) );
+				add_filter( 'gettext', array( $this, 'dot_wcb_woocommerce_menu_title' ), 10, 3 );
+				add_filter( 'ngettext', array( $this, 'dot_wcb_woocommerce_menu_title_plural' ), 10, 5 );
 				add_action( 'admin_head', array( $this, 'dot_wcb_woocommerce_icon' ) );
 			}
 		}
@@ -91,7 +91,7 @@ if ( ! class_exists( 'Themeist_WooCommerce_Branding' ) ) {
 			if ( in_array( 'woocommerce/woocommerce.php', apply_filters( 'active_plugins', get_option( 'active_plugins' ) ), true ) ) {
 				add_settings_section(
 					'woocommerce_branding',
-					__( 'Replace WC Branding', 'woocommerce-branding' ),
+					'',
 					array( $this, 'section_woocommerce_branding' ),
 					'dot_wcb_settings'
 				);
@@ -106,7 +106,7 @@ if ( ! class_exists( 'Themeist_WooCommerce_Branding' ) ) {
 
 				add_settings_field(
 					'woocommerce_branding_icon',
-					__( 'Icon URL', 'woocommerce-branding' ),
+					__( 'Menu Icon', 'woocommerce-branding' ),
 					array( $this, 'section_woocommerce_branding_icon' ),
 					'dot_wcb_settings',
 					'woocommerce_branding'
@@ -124,17 +124,15 @@ if ( ! class_exists( 'Themeist_WooCommerce_Branding' ) ) {
 		public function dot_wcb_menu_contents() {
 			?>
 			<div class="wrap">
-				<div id="icon-options-general" class="icon32"><br></div>
-				<h2><?php esc_html_e( 'WC Branding', 'woocommerce-branding' ); ?></h2>
+				<h1><?php esc_html_e( 'WC Branding', 'woocommerce-branding' ); ?></h1>
+				<p><?php esc_html_e( 'Rename WooCommerce and change its menu icon in the admin area.', 'woocommerce-branding' ); ?></p>
 
 				<form method="post" action="options.php">
 					<?php
 					settings_fields( 'dot_wcb_settings' );
 					do_settings_sections( 'dot_wcb_settings' );
+					submit_button();
 					?>
-					<p class="submit">
-						<input name="Submit" type="submit" class="button-primary" value="<?php esc_attr_e( 'Save Changes', 'woocommerce-branding' ); ?>" />
-					</p>
 				</form>
 			</div>
 			<?php
@@ -168,6 +166,7 @@ if ( ! class_exists( 'Themeist_WooCommerce_Branding' ) ) {
 				class="regular-text"
 				value="<?php echo esc_attr( $branding_name ); ?>"
 			/>
+			<p class="description"><?php esc_html_e( 'Replaces the word "WooCommerce" in the admin menu and WooCommerce admin pages. Leave empty to keep "WooCommerce".', 'woocommerce-branding' ); ?></p>
 			<?php
 		}
 
@@ -189,10 +188,15 @@ if ( ! class_exists( 'Themeist_WooCommerce_Branding' ) ) {
 					name="dot_wcb_settings[woocommerce_branding_icon]"
 					value="<?php echo esc_attr( $icon_url ); ?>"
 				/>
-				<input type="button" class="button button-upload" value="<?php esc_attr_e( 'Upload an Icon', 'woocommerce-branding' ); ?>" /><br>
-				<img style="max-width: 300px; display: block;" src="<?php echo esc_url( $icon_url ); ?>" class="preview-upload" /><br>
-				<?php esc_html_e( 'Recommended size: 20px x 20px', 'woocommerce-branding' ); ?>
+				<input type="button" class="button button-upload" value="<?php esc_attr_e( 'Upload an Icon', 'woocommerce-branding' ); ?>" />
+				<img
+					src="<?php echo esc_url( $icon_url ); ?>"
+					class="preview-upload"
+					alt=""
+					style="display: <?php echo '' !== $icon_url ? 'block' : 'none'; ?>; width: 40px; height: 40px; object-fit: contain; margin-top: 8px; padding: 4px; background: #fff; border: 1px solid #c3c4c7;"
+				/>
 			</span>
+			<p class="description"><?php esc_html_e( 'Square PNG or SVG, at least 20 x 20 px. Shown next to the menu name.', 'woocommerce-branding' ); ?></p>
 			<?php
 		}
 
@@ -203,20 +207,59 @@ if ( ! class_exists( 'Themeist_WooCommerce_Branding' ) ) {
 		 * @return array Sanitized settings array.
 		 */
 		public function settings_validate( $input ) {
-			return $input;
+			$input = is_array( $input ) ? $input : array();
+
+			return array(
+				'woocommerce_branding_name' => sanitize_text_field( $input['woocommerce_branding_name'] ?? '' ),
+				'woocommerce_branding_icon' => esc_url_raw( $input['woocommerce_branding_icon'] ?? '' ),
+			);
 		}
 
 		/**
-		 * Filters the WooCommerce menu label in admin with the custom branding name.
+		 * Replaces "WooCommerce" with the branding name in WooCommerce's own admin strings.
+		 *
+		 * Only strings from the woocommerce text domain are changed, and only in the admin area,
+		 * so other plugins and the storefront keep their text.
 		 *
 		 * @param string $translated The translated text.
-		 * @return string Modified menu title if branding name is set; original otherwise.
+		 * @param string $text       The original text.
+		 * @param string $domain     The text domain.
+		 * @return string
 		 */
-		public function dot_wcb_woocommerce_menu_title( $translated ) {
+		public function dot_wcb_woocommerce_menu_title( $translated, $text = '', $domain = '' ) {
+			if ( 'woocommerce' !== $domain || ! is_admin() ) {
+				return $translated;
+			}
+
+			return $this->replace_branding( $translated );
+		}
+
+		/**
+		 * Same as dot_wcb_woocommerce_menu_title() for plural strings.
+		 *
+		 * @param string $translation The translated text.
+		 * @param string $single      The singular form.
+		 * @param string $plural      The plural form.
+		 * @param int    $number      The number used to pick the form.
+		 * @param string $domain      The text domain.
+		 * @return string
+		 */
+		public function dot_wcb_woocommerce_menu_title_plural( $translation, $single = '', $plural = '', $number = 0, $domain = '' ) {
+			return $this->dot_wcb_woocommerce_menu_title( $translation, $single, $domain );
+		}
+
+		/**
+		 * Replaces "WooCommerce" with the saved branding name.
+		 *
+		 * @param string $text Text to change.
+		 * @return string
+		 */
+		private function replace_branding( $text ) {
 			$options       = get_option( 'dot_wcb_settings' );
 			$options       = is_array( $options ) ? $options : array();
 			$branding_name = sanitize_text_field( $options['woocommerce_branding_name'] ?? '' );
-			return '' !== $branding_name ? str_replace( 'WooCommerce', $branding_name, $translated ) : $translated;
+
+			return '' !== $branding_name ? str_replace( 'WooCommerce', $branding_name, $text ) : $text;
 		}
 
 		/**
