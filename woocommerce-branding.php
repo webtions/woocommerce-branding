@@ -203,7 +203,7 @@ if ( ! class_exists( 'Themeist_WooCommerce_Branding' ) ) {
 		/**
 		 * Validates and sanitizes plugin settings before saving.
 		 *
-		 * @param array $input The submitted settings array.
+		 * @param mixed $input The submitted settings (an array from the settings form).
 		 * @return array Sanitized settings array.
 		 */
 		public function settings_validate( $input ) {
